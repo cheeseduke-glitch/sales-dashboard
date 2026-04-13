@@ -725,7 +725,43 @@ async function loadAllData() {
 }
 
 document.querySelectorAll('.quick-btn').forEach(b => b.addEventListener('click', () => activateQuickBtn(b.dataset.range)));
-loadAllData();
+
+// ============================================================
+// AUTO-REFRESH: every 10 minutes + daily 10:00 AM hard reload
+// ============================================================
+const AUTO_REFRESH_INTERVAL = 10 * 60 * 1000; // 10 minutes
+
+setInterval(() => {
+    console.log('[AutoRefresh] Refreshing data...');
+    loadAllData();
+}, AUTO_REFRESH_INTERVAL);
+
+// Check every minute if it's 10:00 AM → full reload to get fresh day
+let lastDailyRefresh = '';
+setInterval(() => {
+    const now = new Date();
+    const hm = `${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`;
+    const today = toKey(now);
+    if (hm === '10:00' && lastDailyRefresh !== today) {
+        lastDailyRefresh = today;
+        console.log('[DailyRefresh] 10:00 AM — reloading all data');
+        loadAllData();
+    }
+}, 60000);
+
+// Show next refresh time
+function updateRefreshTimer() {
+    const now = new Date();
+    const next = new Date(now.getTime() + AUTO_REFRESH_INTERVAL);
+    const el = document.getElementById('lastUpdate');
+    if (el) {
+        const existing = el.textContent.split('·').slice(0, 3).join('·');
+        el.textContent = existing + ` · 每10分鐘自動刷新`;
+    }
+}
+
+// Go!
+loadAllData().then(updateRefreshTimer);
 </script>
 </body>
 </html>
