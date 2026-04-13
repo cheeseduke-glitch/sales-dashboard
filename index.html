@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>營業儀表板 — 多門市</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0f1117; --card: #1a1d27; --card-hover: #222633; --border: #2a2e3d;
+            --text: #e4e4e7; --text-muted: #8b8d97;
+            --accent: #6366f1; --accent-light: #818cf8;
+            --green: #22c55e; --green-bg: rgba(34,197,94,0.12);
+            --red: #ef4444; --red-bg: rgba(239,68,68,0.12);
+            --yellow: #eab308; --yellow-bg: rgba(234,179,8,0.12);
+            --blue: #3b82f6; --blue-bg: rgba(59,130,246,0.12);
+            --purple: #a855f7; --purple-bg: rgba(168,85,247,0.12);
+            --pink: #ec4899; --pink-bg: rgba(236,72,153,0.12);
+            --teal: #14b8a6; --teal-bg: rgba(20,184,166,0.12);
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:'Inter','Noto Sans TC',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; padding:24px; }
+
+        /* Header */
+        .header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:20px; flex-wrap:wrap; gap:16px; }
+        .header-left h1 { font-size:24px; font-weight:700; color:#fff; display:flex; align-items:center; gap:10px; }
+        .store-badge { background:var(--accent); color:#fff; font-size:12px; font-weight:600; padding:3px 10px; border-radius:20px; }
+        .header-left .subtitle { color:var(--text-muted); font-size:13px; margin-top:4px; }
+        .live-dot { width:8px; height:8px; background:var(--green); border-radius:50%; display:inline-block; animation:pulse 2s infinite; }
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+        /* Date controls */
+        .date-controls { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+        .quick-btn { padding:7px 16px; border-radius:8px; border:1px solid var(--border); background:var(--card); color:var(--text-muted); font-size:13px; font-weight:500; cursor:pointer; transition:all .2s; }
+        .quick-btn:hover { border-color:var(--accent); color:var(--text); }
+        .quick-btn.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+        .date-range { display:flex; align-items:center; gap:6px; background:var(--card); border:1px solid var(--border); border-radius:8px; padding:4px 12px; }
+        .date-range input[type="date"] { background:transparent; border:none; color:var(--text); font-size:13px; font-family:inherit; outline:none; padding:4px 2px; }
+        .date-range input[type="date"]::-webkit-calendar-picker-indicator { filter:invert(0.7); cursor:pointer; }
+        .date-range span { color:var(--text-muted); font-size:12px; }
+        .apply-btn { padding:7px 18px; border-radius:8px; border:none; background:var(--accent); color:#fff; font-size:13px; font-weight:600; cursor:pointer; transition:all .2s; }
+        .apply-btn:hover { background:var(--accent-light); }
+
+        /* Data source bar */
+        .data-source-bar { display:flex; align-items:center; gap:8px; background:var(--card); border:1px solid var(--border); border-radius:10px; padding:10px 16px; margin-bottom:20px; font-size:12px; color:var(--text-muted); flex-wrap:wrap; }
+        .status-dot { width:6px; height:6px; border-radius:50%; }
+        .status-dot.ok { background:var(--green); } .status-dot.err { background:var(--red); } .status-dot.loading { background:var(--yellow); animation:pulse 1s infinite; }
+        .data-source-bar a { color:var(--accent-light); text-decoration:none; font-weight:500; }
+        .refresh-btn { margin-left:auto; padding:5px 12px; border-radius:6px; border:1px solid var(--border); background:transparent; color:var(--text-muted); font-size:12px; cursor:pointer; transition:all .2s; display:flex; align-items:center; gap:4px; }
+        .refresh-btn:hover { border-color:var(--accent); color:var(--text); }
+        .refresh-btn.spin svg { animation:spin 1s linear infinite; }
+        @keyframes spin { from{transform:rotate(0)} to{transform:rotate(360deg)} }
+
+        /* Store tabs */
+        .store-tabs { display:flex; gap:6px; margin-bottom:24px; flex-wrap:wrap; }
+        .store-tab { padding:8px 20px; border-radius:10px; border:1px solid var(--border); background:var(--card); color:var(--text-muted); font-size:13px; font-weight:600; cursor:pointer; transition:all .2s; display:flex; align-items:center; gap:6px; }
+        .store-tab:hover { border-color:var(--accent); color:var(--text); }
+        .store-tab.active { border-color:var(--accent); color:#fff; }
+        .store-tab .tab-dot { width:8px; height:8px; border-radius:50%; }
+        .store-tab .tab-rev { font-size:11px; font-weight:400; color:var(--text-muted); margin-left:4px; }
+        .store-tab.active .tab-rev { color:var(--accent-light); }
+
+        /* KPI Grid */
+        .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:14px; margin-bottom:28px; }
+        .kpi-card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:20px; transition:all .25s; }
+        .kpi-card:hover { border-color:var(--accent); transform:translateY(-2px); box-shadow:0 8px 24px rgba(99,102,241,0.08); }
+        .kpi-icon { width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px; margin-bottom:12px; }
+        .kpi-label { font-size:12px; color:var(--text-muted); font-weight:500; text-transform:uppercase; letter-spacing:.5px; margin-bottom:6px; }
+        .kpi-value { font-size:26px; font-weight:700; color:#fff; line-height:1.2; }
+        .kpi-sub { font-size:12px; color:var(--text-muted); margin-top:8px; display:flex; align-items:center; gap:4px; }
+        .change { font-weight:600; display:inline-flex; align-items:center; gap:2px; }
+        .change.up { color:var(--green); } .change.down { color:var(--red); }
+
+        /* Chart */
+        .chart-section { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:20px; margin-bottom:28px; }
+        .chart-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+        .chart-title { font-size:14px; font-weight:600; color:#fff; }
+        .daily-chart { display:flex; align-items:flex-end; gap:4px; height:140px; padding-top:10px; }
+        .bar-group { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; height:100%; justify-content:flex-end; }
+        .bar-pair { display:flex; gap:2px; align-items:flex-end; width:100%; height:100%; }
+        .bar { flex:1; max-width:20px; border-radius:3px 3px 0 0; transition:height .6s ease; position:relative; cursor:pointer; min-height:2px; }
+        .bar:hover { opacity:.8; }
+        .bar.ty { background:var(--accent); } .bar.ly { background:rgba(99,102,241,0.25); }
+        .bar-label { font-size:10px; color:var(--text-muted); text-align:center; white-space:nowrap; }
+        .bar-tooltip { position:absolute; top:-22px; left:50%; transform:translateX(-50%); font-size:9px; color:var(--text); white-space:nowrap; display:none; background:var(--card-hover); padding:2px 5px; border-radius:3px; z-index:5; }
+        .bar:hover .bar-tooltip { display:block; }
+        .chart-legend { display:flex; gap:16px; font-size:11px; color:var(--text-muted); }
+        .legend-item { display:flex; align-items:center; gap:4px; }
+        .legend-dot { width:10px; height:10px; border-radius:3px; }
+
+        /* Section title */
+        .section-title { font-size:16px; font-weight:700; color:#fff; margin-bottom:16px; display:flex; align-items:center; gap:8px; }
+        .section-title::before { content:''; width:4px; height:20px; background:var(--accent); border-radius:2px; }
+
+        /* Comparison table */
+        .compare-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px; margin-bottom:28px; }
+        .compare-card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:18px; position:relative; overflow:hidden; }
+        .compare-card .cc-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+        .compare-card .cc-name { font-size:14px; font-weight:700; color:#fff; display:flex; align-items:center; gap:6px; }
+        .compare-card .cc-rank { font-size:20px; font-weight:800; color:var(--accent); }
+        .compare-card .cc-rev { font-size:22px; font-weight:700; color:#fff; margin-bottom:6px; }
+        .compare-card .cc-stats { display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:11px; }
+        .compare-card .cc-stat-label { color:var(--text-muted); }
+        .compare-card .cc-stat-val { color:var(--text); font-weight:600; }
+        .compare-card .cc-bar { height:4px; background:var(--border); border-radius:2px; margin-top:12px; overflow:hidden; }
+        .compare-card .cc-bar-fill { height:100%; border-radius:2px; }
+
+        /* Breakdown */
+        .breakdown-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:12px; margin-bottom:28px; }
+        .breakdown-card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; }
+        .breakdown-card .bc-label { font-size:11px; color:var(--text-muted); font-weight:500; margin-bottom:4px; }
+        .breakdown-card .bc-value { font-size:18px; font-weight:700; color:#fff; }
+        .breakdown-card .bc-pct { font-size:11px; margin-top:4px; }
+
+        /* Table */
+        .table-wrapper { background:var(--card); border:1px solid var(--border); border-radius:14px; overflow:hidden; margin-bottom:28px; }
+        .table-scroll { overflow-x:auto; }
+        table { width:100%; border-collapse:collapse; font-size:13px; }
+        thead th { background:rgba(99,102,241,0.08); color:var(--text-muted); font-weight:600; font-size:11px; text-transform:uppercase; letter-spacing:.5px; padding:14px 16px; text-align:left; white-space:nowrap; border-bottom:1px solid var(--border); }
+        thead th.sortable { cursor:pointer; }
+        thead th.sortable:hover { color:var(--text); }
+        tbody td { padding:12px 16px; border-bottom:1px solid var(--border); white-space:nowrap; }
+        tbody tr:last-child td { border-bottom:none; }
+        tbody tr:hover { background:var(--card-hover); }
+        tfoot td { padding:12px 16px; background:rgba(99,102,241,0.06); font-weight:600; }
+
+        .footer { text-align:center; color:var(--text-muted); font-size:11px; padding:16px 0; border-top:1px solid var(--border); margin-top:16px; }
+
+        /* Loading */
+        .loading-overlay { position:fixed; inset:0; background:rgba(15,17,23,0.85); display:flex; align-items:center; justify-content:center; z-index:1000; flex-direction:column; gap:16px; }
+        .loading-overlay.hidden { display:none; }
+        .spinner { width:40px; height:40px; border:3px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:spin .8s linear infinite; }
+        .loading-text { color:var(--text-muted); font-size:14px; }
+        .no-data { text-align:center; padding:40px; color:var(--text-muted); font-size:14px; }
+
+        .debug-bar { background:#1e1e2e; border:1px solid #333; border-radius:8px; padding:10px 14px; margin-bottom:16px; font-size:11px; color:#aaa; font-family:monospace; display:none; }
+        .debug-bar.show { display:block; }
+
+        @media (max-width:768px) {
+            body { padding:16px; }
+            .header { flex-direction:column; }
+            .kpi-grid { grid-template-columns:repeat(2,1fr); }
+            .kpi-value { font-size:20px; }
+            .compare-grid { grid-template-columns:1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loadingOverlay">
+    <div class="spinner"></div>
+    <div class="loading-text">正在從 Google Sheets 載入資料...</div>
+</div>
+
+<div class="header">
+    <div class="header-left">
+        <h1>
+            <span class="live-dot"></span>
+            營業儀表板
+            <span class="store-badge">多門市</span>
+        </h1>
+        <div class="subtitle" id="dateRangeDisplay">載入中...</div>
+    </div>
+    <div class="date-controls">
+        <button class="quick-btn" data-range="yesterday">昨天</button>
+        <button class="quick-btn" data-range="lastWeek">上週</button>
+        <button class="quick-btn active" data-range="thisMonth">本月</button>
+        <div class="date-range">
+            <input type="date" id="startDate">
+            <span>→</span>
+            <input type="date" id="endDate">
+        </div>
+        <button class="apply-btn" onclick="applyCustomRange()">套用</button>
+    </div>
+</div>
+
+<div class="data-source-bar">
+    <span class="status-dot ok" id="connStatus"></span>
+    <span id="connText">已連接</span>
+    <span>·</span>
+    <a href="https://docs.google.com/spreadsheets/d/1ZKvFIKN9DmYoEj7ca2hWEjQ-yS7PAQCwRnTsxhBBXEA/edit?gid=868721714" target="_blank">銷貨總表</a>
+    <span id="lastUpdate"></span>
+    <button class="refresh-btn" id="refreshBtn" onclick="loadAllData()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>
+        重新整理
+    </button>
+</div>
+
+<div class="debug-bar" id="debugBar"></div>
+
+<!-- Store comparison -->
+<div class="section-title">門市總覽比較</div>
+<div class="compare-grid" id="compareGrid"></div>
+
+<!-- Store tabs -->
+<div class="store-tabs" id="storeTabs"></div>
+
+<!-- Per-store KPI -->
+<div class="kpi-grid" id="kpiGrid"></div>
+
+<!-- Chart -->
+<div class="chart-section">
+    <div class="chart-header">
+        <div class="chart-title" id="chartTitle">每日營收趨勢</div>
+        <div class="chart-legend">
+            <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div>今年</div>
+            <div class="legend-item"><div class="legend-dot" style="background:rgba(99,102,241,0.25)"></div>去年</div>
+        </div>
+    </div>
+    <div class="daily-chart" id="dailyChart"></div>
+</div>
+
+<!-- Breakdown -->
+<div class="section-title">營收組成</div>
+<div class="breakdown-grid" id="breakdownGrid"></div>
+
+<!-- Detail table -->
+<div class="section-title">每日明細</div>
+<div class="table-wrapper">
+    <div class="table-scroll">
+        <table>
+            <thead><tr id="detailHead"></tr></thead>
+            <tbody id="detailBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<div class="footer">
+    營業儀表板 · 京站 / 新光A11 / 西門 / 東橋 · 資料來源：銷貨總表 (Google Sheets)
+</div>
+
+<script>
+// ============================================================
+// CONFIG
+// ============================================================
+const SHEET_ID = '1ZKvFIKN9DmYoEj7ca2hWEjQ-yS7PAQCwRnTsxhBBXEA';
+const THIS_YEAR_GID = '868721714';
+const LAST_YEAR_GID = '0';
+
+const STORES = [
+    { key: 'jingzhan', label: '京站',     sheetLabel: '京站',     color: '#6366f1' },
+    { key: 'a11',      label: '新光A11',  sheetLabel: '新光A11',  color: '#ec4899' },
+    { key: 'ximen',    label: '西門',     sheetLabel: '西門',     color: '#14b8a6' },
+    { key: 'dongqiao', label: '東橋',     sheetLabel: '東橋',     color: '#f59e0b' },
+];
+
+const WEEKDAYS = ['日','一','二','三','四','五','六'];
+
+// ============================================================
+// STATE
+// ============================================================
+let tyData = null, lyData = null;
+let tyDates = [], lyDates = [];
+let lastDataDate = null;
+let storeRows = {};    // { jingzhan: { main, general, delivery, line, trialMoon, moonOrder }, ... }
+let lyStoreRows = {};
+let activeStore = 'jingzhan';
+let currentStart = null, currentEnd = null;
+
+// ============================================================
+// JSONP FETCH
+// ============================================================
+let _jc = 0;
+function fetchSheet(gid) {
+    return new Promise((resolve, reject) => {
+        const cb = '_cb' + (++_jc);
+        const to = setTimeout(() => { delete window[cb]; s.remove(); reject(new Error('載入逾時')); }, 15000);
+        window[cb] = function(r) {
+            clearTimeout(to); delete window[cb]; s.remove();
+            if (r.status === 'error') { reject(new Error(r.errors?.[0]?.message || '錯誤')); return; }
+            resolve(gvizToRows(r));
+        };
+        const s = document.createElement('script');
+        s.src = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?gid=${gid}&tqx=responseHandler:${cb}`;
+        s.onerror = () => { clearTimeout(to); delete window[cb]; reject(new Error('網路錯誤')); };
+        document.head.appendChild(s);
+    });
+}
+
+function gvizToRows(response) {
+    const table = response.table;
+    const rows = [];
+    const colLabels = table.cols.map(c => c.label || '');
+    if (colLabels.some(l => /\d+\/\d+/.test(l))) rows.push(colLabels);
+    for (const row of table.rows) {
+        rows.push(row.c.map(cell => {
+            if (!cell || cell.v == null) return '';
+            return String(cell.f != null ? cell.f : cell.v);
+        }));
+    }
+    console.log('[gviz] rows:', rows.length, '| labels[0..4]:', rows.slice(0, 5).map(r => r[0]));
+    return rows;
+}
+
+// ============================================================
+// DATE PARSING
+// ============================================================
+function parseDates(headerRow, defaultYear) {
+    const dates = [];
+    for (let i = 1; i < headerRow.length; i++) {
+        const val = (headerRow[i] || '').trim();
+        if (!val) { dates.push(null); continue; }
+        const m3 = val.match(/(\d{4})\/(\d{1,2})\/(\d{1,2})/);
+        if (m3) { dates.push(mkDate(+m3[1], +m3[2], +m3[3])); continue; }
+        const m2 = val.match(/^(\d{1,2})\/(\d{1,2})$/);
+        if (m2) { dates.push(mkDate(defaultYear, +m2[1], +m2[2])); continue; }
+        dates.push(null);
+    }
+    return dates;
+}
+
+function mkDate(y, m, d) { const dt = new Date(y, m-1, d); dt.setHours(0,0,0,0); return dt; }
+function toKey(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+
+// ============================================================
+// ROW RESOLUTION
+// ============================================================
+function findRowIndex(data, label) {
+    for (let i = 0; i < data.length; i++) if ((data[i][0]||'').trim() === label) return i;
+    return -1;
+}
+
+function findDateRow(data) {
+    for (let i = 0; i < Math.min(data.length, 5); i++)
+        for (let j = 1; j < Math.min(data[i].length, 10); j++)
+            if (/\d+\/\d+/.test(data[i][j]||'')) return i;
+    return 0;
+}
+
+function resolveStore(data, sheetLabel) {
+    const mainIdx = findRowIndex(data, sheetLabel);
+    if (mainIdx < 0) return { main: -1, general: -1, delivery: -1, line: -1, trialMoon: -1, moonOrder: -1 };
+
+    const end = Math.min(mainIdx + 14, data.length);
+    const sub = (lbl) => { for (let i = mainIdx+1; i < end; i++) { const l = (data[i][0]||'').trim(); if (l === lbl) return i; } return -1; };
+
+    // Find "一般" right after "一般訂單"
+    const goIdx = sub('一般訂單');
+    let genIdx = -1;
+    if (goIdx >= 0) for (let i = goIdx+1; i < end; i++) if ((data[i][0]||'').trim() === '一般') { genIdx = i; break; }
+
+    return {
+        main: mainIdx,
+        general: genIdx,
+        delivery: sub('外送(UB或空腹)'),
+        line: sub('Line禮物'),
+        trialMoon: sub('彌月試吃'),
+        moonOrder: sub('彌月訂單'),
+    };
+}
+
+// ============================================================
+// DATA ACCESS
+// ============================================================
+function getRowValues(data, rowIndex) {
+    if (!data || rowIndex < 0 || rowIndex >= data.length) return [];
+    return data[rowIndex].slice(1).map(v => { const r = (v||'').replace(/,/g,'').trim(); return r !== '' ? (parseFloat(r)||0) : 0; });
+}
+
+function idxRange(dates, start, end) {
+    const sk = toKey(start), ek = toKey(end);
+    const r = [];
+    for (let i = 0; i < dates.length; i++) { if (!dates[i]) continue; const k = toKey(dates[i]); if (k >= sk && k <= ek) r.push(i); }
+    return r;
+}
+
+function sumAt(vals, idx) { let t = 0; for (const i of idx) if (i < vals.length) t += vals[i]; return t; }
+
+function buildDateMap(dates) { const m = {}; for (let i = 0; i < dates.length; i++) if (dates[i]) m[toKey(dates[i])] = i; return m; }
+
+// Get store revenue for a period
+function storeRevenue(data, rows, dates, start, end) {
+    if (rows.main < 0) return 0;
+    const vals = getRowValues(data, rows.main);
+    return sumAt(vals, idxRange(dates, start, end));
+}
+
+// ============================================================
+// DATE RANGE
+// ============================================================
+function getQuickRange(range) {
+    const ref = lastDataDate || new Date();
+    const today = mkDate(ref.getFullYear(), ref.getMonth()+1, ref.getDate());
+    let start, end;
+    switch(range) {
+        case 'yesterday': { const d = new Date(today); d.setDate(d.getDate()-1); start = end = d; break; }
+        case 'lastWeek': {
+            const d = new Date(today); const dow = d.getDay()||7;
+            const mon = new Date(d); mon.setDate(d.getDate()-dow+1);
+            start = new Date(mon); start.setDate(mon.getDate()-7);
+            end = new Date(start); end.setDate(start.getDate()+6); break;
+        }
+        case 'thisMonth': { start = mkDate(today.getFullYear(), today.getMonth()+1, 1); end = new Date(today); break; }
+    }
+    return { start, end };
+}
+
+function activateQuickBtn(range) {
+    document.querySelectorAll('.quick-btn').forEach(b => b.classList.remove('active'));
+    document.querySelector(`.quick-btn[data-range="${range}"]`)?.classList.add('active');
+    const { start, end } = getQuickRange(range);
+    setRange(start, end);
+}
+
+function setRange(start, end) {
+    currentStart = start; currentEnd = end;
+    document.getElementById('startDate').value = toKey(start);
+    document.getElementById('endDate').value = toKey(end);
+    renderAll();
+}
+
+function applyCustomRange() {
+    const sv = document.getElementById('startDate').value, ev = document.getElementById('endDate').value;
+    if (!sv || !ev) return;
+    const [sy,sm,sd] = sv.split('-').map(Number), [ey,em,ed] = ev.split('-').map(Number);
+    document.querySelectorAll('.quick-btn').forEach(b => b.classList.remove('active'));
+    currentStart = mkDate(sy,sm,sd); currentEnd = mkDate(ey,em,ed);
+    setRange(currentStart, currentEnd);
+}
+
+// ============================================================
+// RENDER ALL
+// ============================================================
+function renderAll() {
+    if (!tyData || !currentStart) return;
+    const start = currentStart, end = currentEnd;
+
+    // Date display
+    const sd = fmtDate(start), ed = fmtDate(end);
+    document.getElementById('dateRangeDisplay').textContent = toKey(start) === toKey(end) ? sd : `${sd} — ${ed}`;
+
+    // Period math
+    const daySpan = Math.round((end - start) / 86400000) + 1;
+    const prevEnd = new Date(start); prevEnd.setDate(prevEnd.getDate()-1);
+    const prevStart = new Date(prevEnd); prevStart.setDate(prevStart.getDate()-daySpan+1);
+    const yoyStart = new Date(start); yoyStart.setFullYear(yoyStart.getFullYear()-1);
+    const yoyEnd = new Date(end); yoyEnd.setFullYear(yoyEnd.getFullYear()-1);
+
+    const curIdx = idxRange(tyDates, start, end);
+    const prevIdx = idxRange(tyDates, prevStart, prevEnd);
+    const yoyIdx = idxRange(lyDates, yoyStart, yoyEnd);
+
+    // ---- Compare cards ----
+    const storeData = STORES.map(s => {
+        const ri = storeRows[s.key] || {};
+        const lyRi = lyStoreRows[s.key] || {};
+        const vals = getRowValues(tyData, ri.main);
+        const rev = sumAt(vals, curIdx);
+        const prevRev = sumAt(vals, prevIdx);
+        const yoyVals = lyData ? getRowValues(lyData, lyRi.main) : [];
+        const yoyRev = sumAt(yoyVals, yoyIdx);
+        const daysData = curIdx.filter(i => vals[i] > 0).length;
+        return { ...s, rev, prevRev, yoyRev, daysData, vals };
+    });
+
+    const totalRev = storeData.reduce((a, s) => a + s.rev, 0);
+    const totalPrev = storeData.reduce((a, s) => a + s.prevRev, 0);
+    const maxRev = Math.max(...storeData.map(s => s.rev), 1);
+
+    // Sort by revenue desc for ranking
+    const ranked = [...storeData].sort((a, b) => b.rev - a.rev);
+
+    // Compare grid
+    document.getElementById('compareGrid').innerHTML = `
+        <div class="compare-card" style="border-color:var(--accent)">
+            <div class="cc-header">
+                <div class="cc-name"><span style="color:var(--accent)">ALL</span> 四店合計</div>
+            </div>
+            <div class="cc-rev">${cur(totalRev)}</div>
+            <div class="cc-stats">
+                <div><span class="cc-stat-label">上期</span><br><span class="cc-stat-val">${cur(totalPrev)}</span></div>
+                <div><span class="cc-stat-label">環比</span><br><span class="cc-stat-val">${changeTag(totalPrev > 0 ? (totalRev-totalPrev)/totalPrev*100 : 0)}</span></div>
+                <div><span class="cc-stat-label">日均</span><br><span class="cc-stat-val">${cur(Math.round(totalRev / (curIdx.length||1)))}</span></div>
+                <div><span class="cc-stat-label">天數</span><br><span class="cc-stat-val">${curIdx.length} 天</span></div>
+            </div>
+            <div class="cc-bar"><div class="cc-bar-fill" style="width:100%;background:var(--accent)"></div></div>
+        </div>
+        ${ranked.map((s, i) => {
+            const pct = totalRev > 0 ? (s.rev / totalRev * 100).toFixed(1) : 0;
+            const wow = s.prevRev > 0 ? ((s.rev - s.prevRev) / s.prevRev * 100) : 0;
+            const yoyPct = s.yoyRev > 0 ? ((s.rev - s.yoyRev) / s.yoyRev * 100) : 0;
+            const barW = maxRev > 0 ? (s.rev / maxRev * 100) : 0;
+            return `<div class="compare-card">
+                <div class="cc-header">
+                    <div class="cc-name"><span style="color:${s.color}">#${i+1}</span> ${s.label}</div>
+                    <div style="font-size:12px;color:var(--text-muted)">${pct}%</div>
+                </div>
+                <div class="cc-rev">${cur(s.rev)}</div>
+                <div class="cc-stats">
+                    <div><span class="cc-stat-label">上期</span><br><span class="cc-stat-val">${cur(s.prevRev)}</span></div>
+                    <div><span class="cc-stat-label">環比</span><br><span class="cc-stat-val">${changeTag(wow)}</span></div>
+                    <div><span class="cc-stat-label">去年同期</span><br><span class="cc-stat-val">${cur(s.yoyRev)}</span></div>
+                    <div><span class="cc-stat-label">YoY</span><br><span class="cc-stat-val">${s.yoyRev > 0 ? changeTag(yoyPct) : '—'}</span></div>
+                </div>
+                <div class="cc-bar"><div class="cc-bar-fill" style="width:${barW}%;background:${s.color}"></div></div>
+            </div>`;
+        }).join('')}
+    `;
+
+    // ---- Store tabs ----
+    document.getElementById('storeTabs').innerHTML = STORES.map(s => {
+        const sd = storeData.find(d => d.key === s.key);
+        return `<div class="store-tab ${s.key === activeStore ? 'active' : ''}" data-store="${s.key}" style="${s.key === activeStore ? `border-color:${s.color}; background:${s.color}15` : ''}">
+            <span class="tab-dot" style="background:${s.color}"></span>
+            ${s.label}
+            <span class="tab-rev">${cur(sd?.rev || 0)}</span>
+        </div>`;
+    }).join('');
+
+    document.querySelectorAll('.store-tab').forEach(tab => {
+        tab.addEventListener('click', () => { activeStore = tab.dataset.store; renderAll(); });
+    });
+
+    // ---- Per-store detail ----
+    const as = STORES.find(s => s.key === activeStore);
+    const ri = storeRows[activeStore] || {};
+    const lyRi = lyStoreRows[activeStore] || {};
+    const sd2 = storeData.find(d => d.key === activeStore);
+    const rev = sd2.rev, prevRev = sd2.prevRev, yoyRev = sd2.yoyRev;
+    const daysData = sd2.daysData;
+    const wowPct = prevRev > 0 ? ((rev-prevRev)/prevRev*100) : 0;
+    const wowDiff = rev - prevRev;
+    const yoyP = yoyRev > 0 ? ((rev-yoyRev)/yoyRev*100) : 0;
+    const dailyAvg = daysData > 0 ? Math.round(rev/daysData) : 0;
+
+    // Breakdown
+    const genRev = sumAt(getRowValues(tyData, ri.general), curIdx);
+    const delRev = sumAt(getRowValues(tyData, ri.delivery), curIdx);
+    const linRev = sumAt(getRowValues(tyData, ri.line), curIdx);
+    const triRev = sumAt(getRowValues(tyData, ri.trialMoon), curIdx);
+    const monRev = sumAt(getRowValues(tyData, ri.moonOrder), curIdx);
+
+    // KPI cards
+    document.getElementById('kpiGrid').innerHTML = `
+        <div class="kpi-card">
+            <div class="kpi-icon" style="background:${as.color}20">💰</div>
+            <div class="kpi-label">${as.label} 區間營收</div>
+            <div class="kpi-value">${cur(rev)}</div>
+            <div class="kpi-sub">${changeTag(wowPct)} <span>vs 上期</span></div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-icon" style="background:var(--green-bg)">📊</div>
+            <div class="kpi-label">日均營收</div>
+            <div class="kpi-value">${cur(dailyAvg)}</div>
+            <div class="kpi-sub"><span>${daysData} 天有資料</span></div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-icon" style="background:rgba(148,163,184,0.12)">📉</div>
+            <div class="kpi-label">上期營收</div>
+            <div class="kpi-value">${cur(prevRev)}</div>
+            <div class="kpi-sub"><span>${fmtDate(prevStart)} ~ ${fmtDate(prevEnd)}</span></div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-icon" style="background:${wowDiff>=0?'var(--green-bg)':'var(--red-bg)'}">📈</div>
+            <div class="kpi-label">環比增減</div>
+            <div class="kpi-value" style="color:${wowDiff>=0?'var(--green)':'var(--red)'}">${wowDiff>=0?'+':''}${cur(wowDiff)}</div>
+            <div class="kpi-sub">${changeTag(wowPct)} <span>較上期</span></div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-icon" style="background:var(--blue-bg)">📅</div>
+            <div class="kpi-label">去年同期營收</div>
+            <div class="kpi-value">${cur(yoyRev)}</div>
+            <div class="kpi-sub">${yoyRev > 0 ? `${changeTag(yoyP)} <span>YoY</span>` : '<span>無去年資料</span>'}</div>
+        </div>
+    `;
+
+    // Breakdown
+    const bk = [
+        { label:'一般銷售', val:genRev, color:as.color },
+        { label:'外送(UB/空腹)', val:delRev, color:'var(--blue)' },
+        { label:'Line禮物', val:linRev, color:'var(--green)' },
+        { label:'彌月試吃', val:triRev, color:'var(--yellow)' },
+        { label:'彌月訂單', val:monRev, color:'var(--red)' },
+    ];
+    document.getElementById('breakdownGrid').innerHTML = bk.map(b => {
+        const p = rev > 0 ? (b.val/rev*100).toFixed(1) : '0.0';
+        return `<div class="breakdown-card"><div class="bc-label">${b.label}</div><div class="bc-value">${cur(b.val)}</div><div class="bc-pct" style="color:${b.color}">${p}%</div></div>`;
+    }).join('');
+
+    // Chart
+    renderChart(curIdx, sd2.vals, as);
+
+    // Detail table - all 4 stores per day
+    renderDetailTable(curIdx, storeData);
+
+    // Debug
+    const dbg = document.getElementById('debugBar');
+    dbg.classList.add('show');
+    dbg.innerHTML = `[DEBUG] dateRow=${findDateRow(tyData)} | stores: ${STORES.map(s => s.sheetLabel+'='+((storeRows[s.key]||{}).main)).join(', ')} | dates: ${tyDates.filter(Boolean).length} | curIdx: ${curIdx.length} | ${as.label}: ${rev.toLocaleString()}`;
+}
+
+function renderChart(curIdx, tyVals, store) {
+    const container = document.getElementById('dailyChart');
+    if (!curIdx.length) { container.innerHTML = '<div class="no-data">此區間無資料</div>'; return; }
+
+    const lyRi = lyStoreRows[store.key] || {};
+    const lyVals = (lyData && lyRi.main >= 0) ? getRowValues(lyData, lyRi.main) : [];
+    const lyMap = lyData ? buildDateMap(lyDates) : {};
+
+    let mx = 1;
+    const items = curIdx.map(i => {
+        const d = tyDates[i], tv = tyVals[i]||0;
+        const lk = toKey(mkDate(d.getFullYear()-1, d.getMonth()+1, d.getDate()));
+        const li = lyMap[lk];
+        const lv = li !== undefined && li < lyVals.length ? lyVals[li] : 0;
+        if (tv > mx) mx = tv; if (lv > mx) mx = lv;
+        return { d, tv, lv };
+    });
+
+    container.innerHTML = items.map(it => {
+        const th = Math.max((it.tv/mx)*100, 2);
+        const lh = it.lv > 0 ? Math.max((it.lv/mx)*100, 2) : 0;
+        return `<div class="bar-group">
+            <div class="bar-pair">
+                ${lh > 0 ? `<div class="bar ly" style="height:${lh}%"><div class="bar-tooltip">${shortNum(it.lv)}</div></div>` : ''}
+                <div class="bar ty" style="height:${th}%;background:${store.color}"><div class="bar-tooltip">${shortNum(it.tv)}</div></div>
+            </div>
+            <div class="bar-label">${it.d.getMonth()+1}/${it.d.getDate()}</div>
+        </div>`;
+    }).join('');
+
+    document.getElementById('chartTitle').textContent = `${store.label} 每日營收趨勢`;
+}
+
+function renderDetailTable(curIdx, storeData) {
+    const head = document.getElementById('detailHead');
+    head.innerHTML = '<th>日期</th>' + storeData.map(s => `<th style="color:${s.color}">${s.label}</th>`).join('') + '<th style="color:var(--accent)">合計</th>';
+
+    let totals = storeData.map(() => 0);
+    let grandTotal = 0;
+
+    let body = '';
+    for (const i of curIdx) {
+        const d = tyDates[i];
+        let rowTotal = 0;
+        const cells = storeData.map((s, si) => {
+            const v = s.vals[i] || 0;
+            totals[si] += v;
+            rowTotal += v;
+            return `<td>${cur(v)}</td>`;
+        });
+        grandTotal += rowTotal;
+        body += `<tr>
+            <td>${(d.getMonth()+1)}/${d.getDate()} (${WEEKDAYS[d.getDay()]})</td>
+            ${cells.join('')}
+            <td style="color:#fff;font-weight:600">${cur(rowTotal)}</td>
+        </tr>`;
+    }
+
+    body += `<tr style="background:rgba(99,102,241,0.06);font-weight:600">
+        <td style="color:var(--accent)">合計</td>
+        ${totals.map((t, i) => `<td style="color:${storeData[i].color}">${cur(t)}</td>`).join('')}
+        <td style="color:#fff">${cur(grandTotal)}</td>
+    </tr>`;
+
+    document.getElementById('detailBody').innerHTML = body;
+}
+
+// ============================================================
+// FORMAT HELPERS
+// ============================================================
+function cur(n) { const a = Math.abs(Math.round(n)); return (n<0?'-$':'$') + a.toLocaleString('en-US'); }
+function shortNum(n) { return n >= 10000 ? (n/10000).toFixed(1)+'萬' : n.toLocaleString('en-US'); }
+function fmtDate(d) { return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')} (${WEEKDAYS[d.getDay()]})`; }
+function changeTag(pct) { const u = pct >= 0; return `<span class="change ${u?'up':'down'}">${u?'▲':'▼'} ${Math.abs(pct).toFixed(1)}%</span>`; }
+
+// ============================================================
+// INIT
+// ============================================================
+async function loadAllData() {
+    const btn = document.getElementById('refreshBtn');
+    btn.classList.add('spin');
+    document.getElementById('loadingOverlay').classList.remove('hidden');
+    document.getElementById('connStatus').className = 'status-dot loading';
+    document.getElementById('connText').textContent = '載入中...';
+
+    try {
+        const [ty, ly] = await Promise.all([fetchSheet(THIS_YEAR_GID), fetchSheet(LAST_YEAR_GID)]);
+        tyData = ty; lyData = ly;
+
+        console.log('[Init] TY rows:', ty.length, '| LY rows:', ly.length);
+
+        // Resolve rows for all stores
+        for (const s of STORES) {
+            storeRows[s.key] = resolveStore(ty, s.sheetLabel);
+            lyStoreRows[s.key] = resolveStore(ly, s.sheetLabel);
+            console.log(`[Init] ${s.label}: TY main=${storeRows[s.key].main}, LY main=${lyStoreRows[s.key].main}`);
+        }
+
+        // Parse dates
+        const dr = findDateRow(ty);
+        tyDates = parseDates(ty[dr] || ty[0], 2026);
+        const ldr = findDateRow(ly);
+        lyDates = parseDates(ly[ldr] || ly[0], 2025);
+        console.log('[Init] TY dates:', tyDates.filter(Boolean).length, '| LY dates:', lyDates.filter(Boolean).length);
+
+        // Find last date with data across all stores
+        lastDataDate = null;
+        for (const s of STORES) {
+            const vals = getRowValues(ty, (storeRows[s.key]||{}).main);
+            for (let i = tyDates.length - 1; i >= 0; i--) {
+                if (tyDates[i] && vals[i] > 0) {
+                    if (!lastDataDate || tyDates[i] > lastDataDate) lastDataDate = tyDates[i];
+                    break;
+                }
+            }
+        }
+        console.log('[Init] lastDataDate:', lastDataDate ? toKey(lastDataDate) : 'none');
+
+        document.getElementById('connStatus').className = 'status-dot ok';
+        document.getElementById('connText').textContent = '已連接';
+        document.getElementById('lastUpdate').textContent = `· 最後更新：${new Date().toLocaleString('zh-TW')} · 資料到 ${lastDataDate ? toKey(lastDataDate) : '?'}`;
+
+        activateQuickBtn('thisMonth');
+    } catch (err) {
+        console.error('[Init] Error:', err);
+        document.getElementById('connStatus').className = 'status-dot err';
+        document.getElementById('connText').textContent = '連線失敗';
+        document.getElementById('kpiGrid').innerHTML = `<div class="no-data" style="grid-column:1/-1">無法載入資料：${err.message}<br>請確認試算表已開啟「知道連結的人均可檢視」。</div>`;
+    } finally {
+        btn.classList.remove('spin');
+        document.getElementById('loadingOverlay').classList.add('hidden');
+    }
+}
+
+document.querySelectorAll('.quick-btn').forEach(b => b.addEventListener('click', () => activateQuickBtn(b.dataset.range)));
+loadAllData();
+</script>
+</body>
+</html>
